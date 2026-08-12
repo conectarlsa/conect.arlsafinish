@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Entrenador de señas — LSA Conecta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Expanded:wght@700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --tinta:#14202B; --papel:#F1F3F0; --papel-suave:#E4E7E0; --linea:rgba(20,32,43,0.14);
+    --teal:#0C7A72; --teal-suave:#E1F1EF; --ambar:#B8730F; --rojo:#B3352C;
+    --font-display:'Archivo Expanded','Arial Black',sans-serif;
+    --font-body:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--papel);color:var(--tinta);font-family:var(--font-body);min-height:100vh;-webkit-font-smoothing:antialiased;}
+  #app{max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:40px;}
+  .topbar{background:var(--teal);color:var(--papel);padding:18px 20px;}
+  .topbar h1{font-family:var(--font-display);font-size:18px;margin:0;text-transform:uppercase;letter-spacing:0.03em;}
+  .topbar p{margin:6px 0 0;font-size:13.5px;opacity:0.9;}
+  .contenido{padding:20px;display:flex;flex-direction:column;gap:18px;}
+
+  .camara-marco{position:relative;width:100%;aspect-ratio:1/1;background:var(--tinta);border-radius:18px;overflow:hidden;}
+  #video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);}
+  #overlay{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1);}
+  #estado-camara{position:absolute;bottom:12px;left:12px;right:12px;background:rgba(20,32,43,0.72);color:var(--papel);font-size:12.5px;padding:8px 12px;border-radius:8px;}
+  #diag-movimiento{position:absolute;top:12px;right:12px;background:rgba(20,32,43,0.72);color:var(--teal-suave);font-size:11px;padding:5px 9px;border-radius:6px;font-family:monospace;text-align:right;}
+  #cara-badge{position:absolute;top:12px;left:12px;font-size:11px;padding:5px 9px;border-radius:6px;font-weight:600;background:rgba(20,32,43,0.72);color:#E8A6A0;}
+  #cara-badge.ok{color:#8FE0D4;}
+  #encuadre-hint{position:absolute;top:44px;left:12px;right:12px;font-size:11px;color:var(--papel);opacity:0.8;text-align:center;}
+  #delegate-info{font-size:10.5px;opacity:0.55;text-align:center;font-family:monospace;}
+
+  label{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;opacity:0.65;}
+  input[type="text"]{
+    font-family:inherit;font-size:17px;padding:14px 16px;border-radius:12px;border:1.5px solid var(--linea);
+    background:#fff;color:var(--tinta);width:100%;
+  }
+  input[type="text"]:focus{outline:2px solid var(--teal);border-color:transparent;}
+
+  .chips-rapidas{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip-rapida{
+    background:var(--teal-suave);color:var(--teal);border:none;padding:7px 13px;border-radius:999px;
+    font-size:13.5px;font-weight:600;cursor:pointer;
+  }
+
+  #record-btn{
+    width:100%;padding:20px;border:none;border-radius:16px;background:var(--teal);color:var(--papel);
+    font-family:var(--font-display);font-size:16px;text-transform:uppercase;letter-spacing:0.03em;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:10px;
+  }
+  #record-btn:disabled{opacity:0.5;}
+  #record-btn.grabando{background:var(--rojo);}
+  #record-btn .punto{width:12px;height:12px;border-radius:50%;background:var(--papel);flex:none;}
+  #record-btn.grabando .punto{animation:parpadeo 0.7s ease-in-out infinite;}
+  @keyframes parpadeo{0%,100%{opacity:1;}50%{opacity:0.3;}}
+
+  #status-grabar{font-size:13.5px;text-align:center;opacity:0.7;min-height:18px;}
+
+  .lista-senas{display:flex;flex-direction:column;gap:8px;}
+  .sena-fila{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    background:var(--papel-suave);border-radius:12px;padding:12px 14px;
+  }
+  .sena-fila.pocos{box-shadow:inset 0 0 0 1.5px var(--ambar);}
+  .sena-fila .sena-nombre{font-weight:600;font-size:15px;}
+  .sena-fila .sena-info{display:flex;align-items:center;gap:6px;}
+  .sena-fila .sena-count{font-size:13px;opacity:0.65;margin-right:4px;}
+  .btn-mini{background:none;border:none;color:var(--teal);font-size:13px;font-weight:600;cursor:pointer;padding:4px 6px;}
+  .btn-mini.borrar{color:var(--rojo);}
+
+  .acciones{display:flex;gap:10px;}
+  .btn-secundario{
+    flex:1;padding:14px;border-radius:12px;border:1.5px solid var(--linea);background:#fff;color:var(--tinta);
+    font-family:inherit;font-weight:600;font-size:14px;cursor:pointer;text-align:center;
+  }
+  .nota{font-size:12.5px;opacity:0.6;line-height:1.6;}
+
+  .preview-panel{background:var(--papel-suave);border-radius:16px;padding:16px;display:none;flex-direction:column;gap:10px;}
+  .preview-panel.activo{display:flex;}
+  .preview-header{display:flex;justify-content:space-between;align-items:center;}
+  .preview-header h4{margin:0;font-size:14px;font-family:var(--font-display);text-transform:uppercase;}
+  .preview-canvas-wrap{background:var(--tinta);border-radius:12px;overflow:hidden;align-self:center;}
+  .preview-controles{display:flex;gap:8px;align-items:center;justify-content:center;}
+  .preview-controles button{
+    background:#fff;border:1.5px solid var(--linea);border-radius:8px;padding:8px 12px;font-family:inherit;
+    font-size:13px;font-weight:600;cursor:pointer;color:var(--tinta);
+  }
+  .preview-idx{font-size:12.5px;opacity:0.65;min-width:60px;text-align:center;}
+  .preview-cara{display:flex;flex-direction:column;gap:6px;padding:0 6px;}
+  .barra-fila{display:flex;align-items:center;gap:10px;font-size:12.5px;}
+  .barra-fila span{width:42px;flex:none;opacity:0.7;font-weight:600;}
+  .barra-track{flex:1;height:8px;background:var(--linea);border-radius:4px;overflow:hidden;}
+  .barra-fill{height:100%;width:0%;background:var(--teal);transition:width 0.08s linear;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <h1>Entrenador de señas</h1>
+    <p>Grabá cada seña varias veces. Cuando termines, descargá el archivo y mandámelo.</p>
+  </div>
+  <div class="contenido">
+    <div class="camara-marco">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="overlay"></canvas>
+      <div id="diag-movimiento">mov: —</div>
+      <div id="cara-badge">Cara: buscando…</div>
+      <div id="encuadre-hint">Encuadrá tu cara Y tus manos juntas</div>
+      <div id="estado-camara">Iniciando cámara…</div>
+    </div>
+    <div id="delegate-info"></div>
+
+    <div>
+      <label for="label-input">Nombre de la seña</label>
+      <input type="text" id="label-input" placeholder="Ej: HOLA" autocomplete="off">
+    </div>
+    <div class="chips-rapidas" id="chips-rapidas"></div>
+
+    <button id="record-btn" onclick="onRecordPress()" disabled>
+      <span class="punto"></span>
+      <span id="record-btn-label">Cargando modelos…</span>
+    </button>
+    <div id="status-grabar">Esperá a que cargue la cámara</div>
+
+    <div>
+      <label>Señas grabadas</label>
+      <div class="lista-senas" id="lista-senas" style="margin-top:8px;"></div>
+      <p class="nota" id="nota-pocos" style="display:none;margin-top:8px;">⚠ Las señas marcadas en naranja tienen pocos ejemplos (menos de 6). Con tan pocos, el sistema no tiene suficiente variedad para reconocerlas bien — es probablemente la causa de que "amigos" no se detecte todavía.</p>
+    </div>
+
+    <div class="preview-panel" id="preview-panel">
+      <div class="preview-header">
+        <h4 id="preview-titulo">Vista previa</h4>
+        <button class="btn-mini" onclick="cerrarPreview()">Cerrar ✕</button>
+      </div>
+      <div class="preview-canvas-wrap">
+        <canvas id="preview-canvas" width="220" height="220"></canvas>
+      </div>
+      <div class="preview-cara" id="preview-cara">
+        <div class="barra-fila"><span>Boca</span><div class="barra-track"><div class="barra-fill" id="barra-boca"></div></div></div>
+        <div class="barra-fila"><span>Cejas</span><div class="barra-track"><div class="barra-fill" id="barra-cejas"></div></div></div>
+      </div>
+      <div class="preview-controles">
+        <button onclick="preview_prev()">◀ Anterior</button>
+        <span class="preview-idx" id="preview-idx">1 / 1</span>
+        <button onclick="preview_next()">Siguiente ▶</button>
+      </div>
+      <button class="btn-mini borrar" style="align-self:center;" onclick="preview_borrarActual()">Borrar este ejemplo</button>
+      <p class="nota" style="text-align:center;margin:0;">Las barras no tienen por qué llegar al 100%. Lo importante es que se muevan.</p>
+    </div>
+
+    <div class="acciones">
+      <button class="btn-secundario" onclick="exportarDataset()">Descargar dataset (JSON)</button>
+      <button class="btn-secundario" onclick="document.getElementById('import-input').click()">Cargar dataset</button>
+      <input type="file" id="import-input" accept=".json" style="display:none;" onchange="importarDataset(this.files[0])">
+    </div>
+    <p class="nota">Grabá <strong>al menos 6 a 8 ejemplos por seña</strong> (podés juntar varias tomas de 7s). Si la seña tiene un movimiento grande o rápido (como "amigos"), grabá algunas repeticiones un poco más lentas y pausadas — ayuda mucho a que no se pierdan cuadros en el medio. Descargá el archivo seguido para no perder progreso.</p>
+  </div>
+</div>
+
+<script type="module">
+import { HandLandmarker, FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3";
+
+const RECORD_DURATION_MS = 7000;
+const MIN_REST_MS = 350;
+const MIN_SEGMENT_FRAMES = 4;
+const REST_PERCENTILE = 0.35;
+const HOLD_MAX_FRAMES = 3;            // bajado de 5 a 3: menos rezago al perder una mano de vista
+const IDLE_HAND_INTERVAL_MS = 70;     // manos: chequeo rápido en vivo (antes 150 para manos+cara juntas)
+const IDLE_FACE_INTERVAL_MS = 400;    // cara: chequeo más espaciado en vivo (no hace falta tan seguido)
+const FACE_EVERY_N_SAMPLES = 3;       // durante la grabación: la cara se actualiza cada 3 muestras de mano, no todas
+const RECORD_LOOP_YIELD_MS = 8;       // pausa mínima entre muestras (antes 12) para muestrear más rápido
+const MIN_SIGNS_RECOMMENDED = 6;      // aviso visual si una seña tiene menos ejemplos que esto
+const NUM_BLENDSHAPES = 52;
+const HAND_MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+const FACE_MODEL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+const HAND_CONNECTIONS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+
+let handLandmarker = null, faceLandmarker = null;
+let handDelegateUsado = "?", faceDelegateUsado = "?";
+let video = document.getElementById("video");
+let canvas = document.getElementById("overlay");
+let ctx = canvas.getContext("2d");
+let dataset = { version: 5, hands: 2, face: NUM_BLENDSHAPES, signs: {} };
+let isRecording = false;
+let lastHandDetectTime = 0, lastFaceDetectTime = 0;
+let lastFaceBlendshapesIdle = null;
+
+let slotMemory = [null, null];
+let slotHold = [null, null];
+
+let previewLabel = null, previewIdx = 0, previewTimer = null;
+
+function setEstadoCamara(txt) { document.getElementById("estado-camara").textContent = txt; }
+function setStatusGrabar(txt) { document.getElementById("status-grabar").textContent = txt; }
+
+/* ---------- asignación de manos a slots estables, con sostenimiento breve ante oclusión ---------- */
+function dist2D(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+
+function asignarManosASlots(handsRawFrame) {
+  var slots = [null, null];
+  if (handsRawFrame.length === 1) {
+    var h = handsRawFrame[0];
+    var d0 = slotMemory[0] ? dist2D(h, slotMemory[0]) : Infinity;
+    var d1 = slotMemory[1] ? dist2D(h, slotMemory[1]) : Infinity;
+    var idx = (slotMemory[0] === null && slotMemory[1] === null) ? 0 : (d0 <= d1 ? 0 : 1);
+    slots[idx] = h;
+  } else if (handsRawFrame.length >= 2) {
+    var h0 = handsRawFrame[0], h1 = handsRawFrame[1];
+    if (slotMemory[0] && slotMemory[1]) {
+      var costA = dist2D(h0, slotMemory[0]) + dist2D(h1, slotMemory[1]);
+      var costB = dist2D(h0, slotMemory[1]) + dist2D(h1, slotMemory[0]);
+      if (costA <= costB) { slots[0] = h0; slots[1] = h1; } else { slots[0] = h1; slots[1] = h0; }
+    } else {
+      var sorted = handsRawFrame.slice(0, 2).sort(function (a, b) { return a.wristX - b.wristX; });
+      slots[0] = sorted[0]; slots[1] = sorted[1];
+    }
+  }
+  for (var s = 0; s < 2; s++) {
+    if (slots[s]) {
+      slotMemory[s] = { x: slots[s].wristX, y: slots[s].wristY };
+      slotHold[s] = { hand: slots[s], age: 0 };
+    } else if (slotHold[s] && slotHold[s].age < HOLD_MAX_FRAMES) {
+      slots[s] = slotHold[s].hand;
+      slotHold[s].age++;
+    } else {
+      slotHold[s] = null;
+      slotMemory[s] = null;
+    }
+  }
+  return slots;
+}
+
+function normalizarSlot(hand) {
+  if (!hand) return new Array(42).fill(0);
+  var lm = hand.landmarks;
+  var wrist = lm[0], ref = lm[9];
+  var scale = Math.hypot(ref.x - wrist.x, ref.y - wrist.y) || 1;
+  var out = [];
+  for (var i = 0; i < lm.length; i++) out.push((lm[i].x - wrist.x) / scale, (lm[i].y - wrist.y) / scale);
+  return out;
+}
+
+function facePart(blendshapes) {
+  if (!blendshapes) return new Array(NUM_BLENDSHAPES).fill(0);
+  var out = blendshapes.map(function (c) { return c.score; });
+  while (out.length < NUM_BLENDSHAPES) out.push(0);
+  return out.slice(0, NUM_BLENDSHAPES);
+}
+
+function buildFrameVectorFromSlots(slots, blendshapes) {
+  return normalizarSlot(slots[0]).concat(normalizarSlot(slots[1])).concat(facePart(blendshapes));
+}
+
+function frameDistance(a, b) {
+  var sum = 0;
+  for (var k = 0; k < a.length; k++) { var d = a[k] - b[k]; sum += d * d; }
+  return Math.sqrt(sum);
+}
+
+function manosVacias(slots) { return !slots[0] && !slots[1]; }
+
+/* ---------- carga de modelos ---------- */
+async function initLandmarkers() {
+  const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm");
+  try {
+    handLandmarker = await HandLandmarker.createFromOptions(vision, {
+      baseOptions: { modelAssetPath: HAND_MODEL, delegate: "GPU" }, runningMode: "VIDEO", numHands: 2
+    });
+    handDelegateUsado = "GPU";
+  } catch (e) {
+    handLandmarker = await HandLandmarker.createFromOptions(vision, {
+      baseOptions: { modelAssetPath: HAND_MODEL, delegate: "CPU" }, runningMode: "VIDEO", numHands: 2
+    });
+    handDelegateUsado = "CPU";
+  }
+  try {
+    faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+      baseOptions: { modelAssetPath: FACE_MODEL, delegate: "GPU" },
+      outputFaceBlendshapes: true, runningMode: "VIDEO", numFaces: 1
+    });
+    faceDelegateUsado = "GPU";
+  } catch (e) {
+    faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+      baseOptions: { modelAssetPath: FACE_MODEL, delegate: "CPU" },
+      outputFaceBlendshapes: true, runningMode: "VIDEO", numFaces: 1
+    });
+    faceDelegateUsado = "CPU";
+  }
+  document.getElementById("delegate-info").textContent = "motor: manos=" + handDelegateUsado + " · cara=" + faceDelegateUsado + (handDelegateUsado === "CPU" || faceDelegateUsado === "CPU" ? " (CPU es más lento; si podés, probá en otro navegador/celular)" : "");
+}
+
+async function initCamera() {
+  try {
+    var stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+    } catch (e) {
+      stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    }
+    video.srcObject = stream;
+    await new Promise(function (resolve) { video.onloadedmetadata = resolve; });
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+  } catch (err) {
+    setEstadoCamara("No se pudo acceder a la cámara. Revisá los permisos.");
+    throw err;
+  }
+}
+
+function drawOverlay(slots) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  var colores = ["#0C7A72", "#B8730F"];
+  for (var s = 0; s < 2; s++) {
+    if (!slots[s]) continue;
+    var landmarks = slots[s].landmarks;
+    ctx.strokeStyle = colores[s];
+    ctx.lineWidth = 3;
+    HAND_CONNECTIONS.forEach(function (pair) {
+      var a = landmarks[pair[0]], b = landmarks[pair[1]];
+      ctx.beginPath();
+      ctx.moveTo(a.x * canvas.width, a.y * canvas.height);
+      ctx.lineTo(b.x * canvas.width, b.y * canvas.height);
+      ctx.stroke();
+    });
+    ctx.fillStyle = colores[s];
+    landmarks.forEach(function (p) {
+      ctx.beginPath();
+      ctx.arc(p.x * canvas.width, p.y * canvas.height, 4, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+}
+
+function actualizarBadgeCara(faceDetectada) {
+  var caraBadge = document.getElementById("cara-badge");
+  caraBadge.textContent = faceDetectada ? "Cara: detectada ✓" : "Cara: fuera de cuadro";
+  caraBadge.classList.toggle("ok", !!faceDetectada);
+}
+
+function capturarNombresBlendshapes(faceResult) {
+  if (faceResult.faceBlendshapes && faceResult.faceBlendshapes[0] && !dataset.blendshapeNames) {
+    dataset.blendshapeNames = faceResult.faceBlendshapes[0].categories.map(function (c) { return c.categoryName; });
+  }
+}
+
+/* ---------- loop de vista en vivo: manos rápido, cara más espaciada, se pausa al grabar ---------- */
+function detectLoop() {
+  var now = performance.now();
+  if (!isRecording && handLandmarker && faceLandmarker && video.readyState >= 2) {
+    if ((now - lastHandDetectTime) >= IDLE_HAND_INTERVAL_MS) {
+      lastHandDetectTime = now;
+      var handResult = handLandmarker.detectForVideo(video, now);
+      var handsRawFrame = (handResult.landmarks || []).map(function (lm) { return { landmarks: lm, wristX: lm[0].x, wristY: lm[0].y }; });
+      var slots = asignarManosASlots(handsRawFrame);
+      drawOverlay(slots);
+      var manoTxt = handsRawFrame.length + (handsRawFrame.length === 1 ? " mano" : " manos");
+      setEstadoCamara(handsRawFrame.length === 0 ? "Mostrá tu mano a la cámara" : manoTxt + " detectada(s)");
+    }
+    if ((now - lastFaceDetectTime) >= IDLE_FACE_INTERVAL_MS) {
+      lastFaceDetectTime = now;
+      var faceResult = faceLandmarker.detectForVideo(video, now);
+      var faceDetectada = faceResult.faceBlendshapes && faceResult.faceBlendshapes[0];
+      actualizarBadgeCara(faceDetectada);
+      capturarNombresBlendshapes(faceResult);
+    }
+  }
+  requestAnimationFrame(detectLoop);
+}
+
+/* ---------- grabación: manos en cada muestra, cara cada N muestras; descarta cuadros sin ninguna mano ---------- */
+window.onRecordPress = async function () {
+  var input = document.getElementById("label-input");
+  var label = input.value.trim().toUpperCase();
+  if (!label) { setStatusGrabar("Escribí primero el nombre de la seña."); return; }
+  if (isRecording) return;
+  isRecording = true;
+  slotMemory = [null, null];
+  slotHold = [null, null];
+
+  var btn = document.getElementById("record-btn");
+  btn.classList.add("grabando");
+
+  var captured = []; // { vec:[136], handVec:[84], t: ms }
+  var start = performance.now();
+  var sampleCount = 0;
+  var descartados = 0;
+  var ultimoBlendshapes = null;
+
+  while (isRecording && (performance.now() - start) < RECORD_DURATION_MS) {
+    var now = performance.now();
+    var handResult = handLandmarker.detectForVideo(video, now);
+    var handsRawFrame = (handResult.landmarks || []).map(function (lm) { return { landmarks: lm, wristX: lm[0].x, wristY: lm[0].y }; });
+    var slots = asignarManosASlots(handsRawFrame);
+
+    if (sampleCount % FACE_EVERY_N_SAMPLES === 0) {
+      var faceResult = faceLandmarker.detectForVideo(video, now);
+      var faceDetectada = faceResult.faceBlendshapes && faceResult.faceBlendshapes[0];
+      ultimoBlendshapes = faceDetectada ? faceResult.faceBlendshapes[0].categories : null;
+      capturarNombresBlendshapes(faceResult);
+      actualizarBadgeCara(faceDetectada);
+    }
+    sampleCount++;
+
+    if (manosVacias(slots)) {
+      descartados++;
+    } else {
+      var vec = buildFrameVectorFromSlots(slots, ultimoBlendshapes);
+      captured.push({ vec: vec, handVec: vec.slice(0, 84), t: now });
+    }
+
+    drawOverlay(slots);
+    var remaining = Math.max(0, RECORD_DURATION_MS - (performance.now() - start));
+    document.getElementById("record-btn-label").textContent = "Grabando… " + Math.ceil(remaining / 1000) + "s";
+    if (captured.length > 1) {
+      var d = frameDistance(captured[captured.length - 1].handVec, captured[captured.length - 2].handVec);
+      document.getElementById("diag-movimiento").textContent = "mov: " + d.toFixed(2) + "\n" + captured.length + " muestras / " + descartados + " sin mano";
+    }
+
+    await new Promise(function (r) { setTimeout(r, RECORD_LOOP_YIELD_MS); });
+  }
+
+  isRecording = false;
+  btn.classList.remove("grabando");
+  document.getElementById("record-btn-label").textContent = "Grabar seña (" + (RECORD_DURATION_MS / 1000) + "s)";
+  finishRecording(label, captured, sampleCount);
+};
+
+function segmentarGrabacion(captured) {
+  if (captured.length < MIN_SEGMENT_FRAMES) return [];
+  var distances = [];
+  for (var i = 1; i < captured.length; i++) distances.push(frameDistance(captured[i].handVec, captured[i - 1].handVec));
+
+  var sorted = distances.slice().sort(function (a, b) { return a - b; });
+  var threshold = sorted[Math.floor(sorted.length * REST_PERCENTILE)];
+  if (!isFinite(threshold) || threshold <= 0) threshold = 0.02;
+
+  var segments = [];
+  var current = [captured[0].vec];
+  var restStartTime = null;
+  for (var j = 1; j < captured.length; j++) {
+    var moving = distances[j - 1] > threshold;
+    if (moving) {
+      current.push(captured[j].vec);
+      restStartTime = null;
+    } else if (current.length > 0) {
+      if (restStartTime === null) restStartTime = captured[j - 1].t;
+      if (captured[j].t - restStartTime >= MIN_REST_MS) {
+        if (current.length >= MIN_SEGMENT_FRAMES) segments.push(current);
+        current = [];
+        restStartTime = null;
+      } else {
+        current.push(captured[j].vec);
+      }
+    }
+  }
+  if (current.length >= MIN_SEGMENT_FRAMES) segments.push(current);
+  if (segments.length === 0) segments.push(captured.map(function (f) { return f.vec; }));
+  return segments;
+}
+
+function finishRecording(label, captured, sampleCount) {
+  if (captured.length < MIN_SEGMENT_FRAMES) {
+    setStatusGrabar("Casi no se detectó la mano durante la grabación. Probá de nuevo más cerca de la cámara.");
+    return;
+  }
+  var segments = segmentarGrabacion(captured);
+  if (!dataset.signs[label]) dataset.signs[label] = [];
+  segments.forEach(function (seg) { dataset.signs[label].push(seg); });
+  var total = dataset.signs[label].length;
+  var aviso = total < MIN_SIGNS_RECOMMENDED ? " Todavía tiene pocos ejemplos, seguí grabando." : " ¡Buena cantidad!";
+  setStatusGrabar('Se guardaron ' + segments.length + ' ejemplo(s) nuevo(s) de "' + label + '" (total: ' + total + ').' + aviso + ' (' + sampleCount + ' muestras tomadas en 7s)');
+  renderListaSenas();
+  renderChipsRapidas();
+}
+
+/* ---------- lista de señas ---------- */
+function renderListaSenas() {
+  var cont = document.getElementById("lista-senas");
+  cont.innerHTML = "";
+  var labels = Object.keys(dataset.signs);
+  if (labels.length === 0) {
+    cont.innerHTML = '<p class="nota">Todavía no grabaste ninguna seña.</p>';
+    document.getElementById("nota-pocos").style.display = "none";
+    return;
+  }
+  var hayPocos = false;
+  labels.forEach(function (label) {
+    var count = dataset.signs[label].length;
+    var pocos = count < MIN_SIGNS_RECOMMENDED;
+    if (pocos) hayPocos = true;
+    var fila = document.createElement("div");
+    fila.className = "sena-fila" + (pocos ? " pocos" : "");
+    fila.innerHTML =
+      '<span class="sena-nombre">' + label + "</span>" +
+      '<span class="sena-info">' +
+      '<span class="sena-count">' + count + " ej.</span>" +
+      '<button class="btn-mini" data-accion="preview" data-label="' + label + '">Vista previa</button>' +
+      '<button class="btn-mini borrar" data-accion="borrar" data-label="' + label + '">Borrar todo</button>' +
+      "</span>";
+    cont.appendChild(fila);
+  });
+  document.getElementById("nota-pocos").style.display = hayPocos ? "block" : "none";
+  cont.querySelectorAll('[data-accion="borrar"]').forEach(function (b) {
+    b.onclick = function () {
+      if (!confirm('¿Borrar todos los ejemplos de "' + b.dataset.label + '"?')) return;
+      delete dataset.signs[b.dataset.label];
+      if (previewLabel === b.dataset.label) cerrarPreview();
+      renderListaSenas();
+      renderChipsRapidas();
+    };
+  });
+  cont.querySelectorAll('[data-accion="preview"]').forEach(function (b) {
+    b.onclick = function () { abrirPreview(b.dataset.label); };
+  });
+}
+
+function renderChipsRapidas() {
+  var cont = document.getElementById("chips-rapidas");
+  cont.innerHTML = "";
+  Object.keys(dataset.signs).forEach(function (label) {
+    var chip = document.createElement("button");
+    chip.className = "chip-rapida";
+    chip.textContent = label;
+    chip.onclick = function () { document.getElementById("label-input").value = label; };
+    cont.appendChild(chip);
+  });
+}
+
+/* ---------- vista previa ---------- */
+function indiceBlendshape(nombre) {
+  if (!dataset.blendshapeNames) return -1;
+  return dataset.blendshapeNames.indexOf(nombre);
+}
+
+window.abrirPreview = function (label) {
+  previewLabel = label;
+  previewIdx = 0;
+  document.getElementById("preview-panel").classList.add("activo");
+  document.getElementById("preview-titulo").textContent = "Vista previa — " + label;
+  reproducirEjemploActual();
+};
+
+window.cerrarPreview = function () {
+  previewLabel = null;
+  if (previewTimer) clearInterval(previewTimer);
+  document.getElementById("preview-panel").classList.remove("activo");
+};
+
+window.preview_prev = function () {
+  if (!previewLabel) return;
+  var total = dataset.signs[previewLabel].length;
+  previewIdx = (previewIdx - 1 + total) % total;
+  reproducirEjemploActual();
+};
+
+window.preview_next = function () {
+  if (!previewLabel) return;
+  var total = dataset.signs[previewLabel].length;
+  previewIdx = (previewIdx + 1) % total;
+  reproducirEjemploActual();
+};
+
+window.preview_borrarActual = function () {
+  if (!previewLabel) return;
+  if (!confirm("¿Borrar este ejemplo?")) return;
+  dataset.signs[previewLabel].splice(previewIdx, 1);
+  if (dataset.signs[previewLabel].length === 0) {
+    delete dataset.signs[previewLabel];
+    cerrarPreview();
+  } else {
+    previewIdx = previewIdx % dataset.signs[previewLabel].length;
+    reproducirEjemploActual();
+  }
+  renderListaSenas();
+  renderChipsRapidas();
+};
+
+function reproducirEjemploActual() {
+  if (previewTimer) clearInterval(previewTimer);
+  var segment = dataset.signs[previewLabel][previewIdx];
+  var total = dataset.signs[previewLabel].length;
+  document.getElementById("preview-idx").textContent = (previewIdx + 1) + " / " + total;
+
+  var idxBoca = indiceBlendshape("jawOpen");
+  var idxCejas = indiceBlendshape("browInnerUp");
+  var barraBoca = document.getElementById("barra-boca");
+  var barraCejas = document.getElementById("barra-cejas");
+
+  var pctx = document.getElementById("preview-canvas").getContext("2d");
+  var size = 220;
+  var frameIdx = 0;
+  previewTimer = setInterval(function () {
+    var vec = segment[frameIdx];
+    dibujarCuadroPreview(pctx, size, vec);
+
+    if (idxBoca >= 0 || idxCejas >= 0) {
+      var boca = idxBoca >= 0 ? vec[84 + idxBoca] : 0;
+      var cejas = idxCejas >= 0 ? vec[84 + idxCejas] : 0;
+      barraBoca.style.width = Math.min(100, boca * 100) + "%";
+      barraCejas.style.width = Math.min(100, cejas * 100) + "%";
+    } else {
+      var cara = vec.slice(84);
+      var prom = cara.reduce(function (a, b) { return a + b; }, 0) / cara.length;
+      barraBoca.style.width = Math.min(100, prom * 150) + "%";
+      barraCejas.style.width = Math.min(100, prom * 150) + "%";
+    }
+    frameIdx = (frameIdx + 1) % segment.length;
+  }, 110);
+}
+
+function dibujarCuadroPreview(pctx, size, vec136) {
+  pctx.clearRect(0, 0, size, size);
+  var cx = size / 2, cy = size / 2, scale = size / 4.4;
+  var colores = ["#0C7A72", "#B8730F"];
+  for (var h = 0; h < 2; h++) {
+    var base = h * 42;
+    var pts = [];
+    var suma = 0;
+    for (var i = 0; i < 21; i++) {
+      var x = vec136[base + i * 2], y = vec136[base + i * 2 + 1];
+      suma += Math.abs(x) + Math.abs(y);
+      pts.push({ x: cx + x * scale, y: cy + y * scale });
+    }
+    if (suma < 0.001) continue;
+    pctx.strokeStyle = colores[h];
+    pctx.lineWidth = 2;
+    HAND_CONNECTIONS.forEach(function (pair) {
+      pctx.beginPath();
+      pctx.moveTo(pts[pair[0]].x, pts[pair[0]].y);
+      pctx.lineTo(pts[pair[1]].x, pts[pair[1]].y);
+      pctx.stroke();
+    });
+    pctx.fillStyle = colores[h];
+    pts.forEach(function (p) { pctx.beginPath(); pctx.arc(p.x, p.y, 3, 0, Math.PI * 2); pctx.fill(); });
+  }
+}
+
+/* ---------- exportar / importar ---------- */
+window.exportarDataset = function () {
+  var blob = new Blob([JSON.stringify(dataset, null, 2)], { type: "application/json" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = "lsa-dataset.json";
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+window.importarDataset = function (file) {
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function (e) {
+    try {
+      var parsed = JSON.parse(e.target.result);
+      dataset = parsed;
+      if (!dataset.signs) dataset.signs = {};
+      renderListaSenas();
+      renderChipsRapidas();
+      setStatusGrabar("Dataset importado: " + Object.keys(dataset.signs).length + " seña(s).");
+    } catch (err) {
+      setStatusGrabar("No se pudo leer ese archivo.");
+    }
+  };
+  reader.readAsText(file);
+};
+
+(async function start() {
+  renderListaSenas();
+  renderChipsRapidas();
+  try {
+    await initCamera();
+    await initLandmarkers();
+    document.getElementById("record-btn").disabled = false;
+    document.getElementById("record-btn-label").textContent = "Grabar seña (" + (RECORD_DURATION_MS / 1000) + "s)";
+    setStatusGrabar("Escribí una seña y presioná grabar.");
+    detectLoop();
+  } catch (err) {
+    setStatusGrabar("Hubo un error al iniciar. Revisá que estés en HTTPS y que hayas dado permiso de cámara.");
+  }
+})();
+</script>
+</body>
+</html>

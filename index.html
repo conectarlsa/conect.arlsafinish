@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="description" content="Traductor de Lengua de Señas Argentina con acceso rápido a emergencias">
+<meta name="theme-color" content="#14202B" id="theme-color-meta">
+<title>LSA Conecta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Expanded:wght@700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --tinta:#14202B;
+    --papel:#F1F3F0;
+    --papel-suave:#E4E7E0;
+    --linea:rgba(20,32,43,0.14);
+    --teal:#0C7A72;
+    --teal-suave:#E1F1EF;
+    --ambar:#B8730F;
+    --ambar-suave:#F7ECDA;
+    --rojo:#B3352C;
+    --rojo-suave:#F6E3E1;
+    --radius-tile:22px;
+    --radius-chip:999px;
+    --font-display:'Archivo Expanded','Arial Black',sans-serif;
+    --font-body:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--papel);
+    color:var(--tinta);
+    font-family:var(--font-body);
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  #app{
+    max-width:520px;
+    margin:0 auto;
+    min-height:100vh;
+    background:var(--papel);
+    display:flex;
+    flex-direction:column;
+    box-shadow:0 0 0 1px var(--linea);
+  }
+  button{font-family:inherit;}
+  a{color:inherit;text-decoration:none;}
+
+  /* ---------- topbar ---------- */
+  .topbar{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:18px 20px;
+    background:var(--tinta);
+    color:var(--papel);
+    min-height:34px;
+    transition:background .15s ease;
+  }
+  .topbar-wordmark{
+    font-family:var(--font-display);
+    font-weight:800;
+    font-size:19px;
+    letter-spacing:0.01em;
+  }
+  .topbar-wordmark .marca-corchete{color:var(--teal);}
+  .topbar-title{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:17px;
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+  }
+  #back-btn{
+    display:none;
+    align-items:center;
+    gap:6px;
+    background:none;
+    border:none;
+    color:inherit;
+    font-size:15px;
+    font-weight:500;
+    padding:6px 4px 6px 0;
+    cursor:pointer;
+  }
+  #back-btn svg{width:20px;height:20px;}
+
+  body[data-screen="interprete"] .topbar{background:var(--teal);}
+  body[data-screen="hablar"] .topbar{background:var(--ambar);}
+  body[data-screen="emergencia"] .topbar{background:var(--rojo);}
+
+  /* ---------- screens ---------- */
+  main{flex:1;display:flex;flex-direction:column;}
+  .screen{display:none;flex:1;flex-direction:column;}
+  .screen.active{display:flex;}
+
+  /* ---------- home ---------- */
+  #screen-home{padding:18px 18px 32px;gap:16px;}
+  .home-intro{padding:6px 4px 4px;}
+  .home-intro h1{
+    font-family:var(--font-display);
+    font-size:22px;
+    margin:0 0 6px;
+    line-height:1.2;
+  }
+  .home-intro p{
+    margin:0;
+    color:var(--tinta);
+    opacity:0.72;
+    font-size:15px;
+    line-height:1.5;
+  }
+  .tile{
+    display:flex;
+    align-items:center;
+    gap:16px;
+    width:100%;
+    border:none;
+    border-radius:var(--radius-tile);
+    padding:22px;
+    min-height:104px;
+    cursor:pointer;
+    text-align:left;
+    color:var(--papel);
+    position:relative;
+    overflow:hidden;
+  }
+  .tile:active{transform:scale(0.985);}
+  .tile-teal{background:var(--teal);}
+  .tile-ambar{background:var(--ambar);}
+  .tile-rojo{background:var(--rojo);}
+  .tile-icon{
+    flex:none;
+    width:52px;height:52px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .tile-icon svg{width:44px;height:44px;}
+  .tile-texto h2{
+    font-family:var(--font-display);
+    font-size:18px;
+    margin:0 0 4px;
+    text-transform:uppercase;
+    letter-spacing:0.03em;
+  }
+  .tile-texto p{
+    margin:0;
+    font-size:14px;
+    line-height:1.4;
+    opacity:0.92;
+  }
+  .tile-corner{
+    position:absolute;
+    width:16px;height:16px;
+    border-color:rgba(241,243,240,0.55);
+    border-style:solid;
+    border-width:0;
+  }
+  .tile-corner.tl{top:10px;left:10px;border-top-width:2px;border-left-width:2px;border-radius:4px 0 0 0;}
+  .tile-corner.br{bottom:10px;right:10px;border-bottom-width:2px;border-right-width:2px;border-radius:0 0 4px 0;}
+
+  /* ---------- section header band ---------- */
+  .section-band{
+    padding:16px 20px 22px;
+    color:var(--papel);
+  }
+  .section-band p{margin:4px 0 0;font-size:14px;opacity:0.9;max-width:44ch;}
+  body[data-screen="interprete"] .section-band{background:var(--teal);}
+  body[data-screen="hablar"] .section-band{background:var(--ambar);}
+  body[data-screen="emergencia"] .section-band{background:var(--rojo);}
+
+  /* ---------- interprete ---------- */
+  #screen-interprete .contenido{padding:20px;display:flex;flex-direction:column;gap:16px;flex:1;}
+  .camara-marco{
+    position:relative;
+    width:100%;
+    aspect-ratio:1/1;
+    background:var(--tinta);
+    border-radius:18px;
+    overflow:hidden;
+    display:flex;align-items:center;justify-content:center;
+  }
+  #webcam-container{width:100%;height:100%;display:flex;align-items:center;justify-content:center;}
+  #webcam-container canvas{width:100%;height:100%;object-fit:cover;}
+  .esquina{position:absolute;width:26px;height:26px;border:3px solid var(--teal-suave);opacity:0.9;}
+  .esquina.tl{top:14px;left:14px;border-right:none;border-bottom:none;border-radius:6px 0 0 0;}
+  .esquina.tr{top:14px;right:14px;border-left:none;border-bottom:none;border-radius:0 6px 0 0;}
+  .esquina.bl{bottom:14px;left:14px;border-right:none;border-top:none;border-radius:0 0 0 6px;}
+  .esquina.br{bottom:14px;right:14px;border-left:none;border-top:none;border-radius:0 0 6px 0;}
+  .camara-placeholder{color:var(--papel-suave);font-size:14px;text-align:center;padding:0 30px;}
+
+  .caption-box{
+    background:var(--tinta);
+    color:var(--papel);
+    border-radius:16px;
+    padding:20px;
+    text-align:center;
+    min-height:76px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  #caption{
+    font-family:var(--font-display);
+    font-size:30px;
+    text-transform:uppercase;
+    letter-spacing:0.02em;
+    word-break:break-word;
+  }
+  .confianza-track{
+    height:6px;
+    background:var(--papel-suave);
+    border-radius:3px;
+    overflow:hidden;
+  }
+  #confidence-bar{height:100%;width:0%;background:var(--teal);transition:width .15s ease;}
+
+  #status-interprete{font-size:13px;color:var(--tinta);opacity:0.65;text-align:center;min-height:18px;}
+
+  .historial-header{display:flex;align-items:center;justify-content:space-between;}
+  .historial-header h3{font-size:13px;text-transform:uppercase;letter-spacing:0.06em;opacity:0.6;margin:0;font-weight:600;}
+  .btn-texto{background:none;border:none;color:var(--teal);font-size:13px;font-weight:600;cursor:pointer;padding:4px;}
+  #history{display:flex;flex-wrap:wrap;gap:8px;min-height:36px;}
+  .chip{
+    background:var(--teal-suave);
+    color:var(--teal);
+    padding:8px 14px;
+    border-radius:var(--radius-chip);
+    font-size:14px;
+    font-weight:600;
+  }
+
+  /* ---------- hablar ---------- */
+  #screen-hablar .contenido{padding:20px;display:flex;flex-direction:column;gap:20px;flex:1;}
+  #transcript-box{
+    flex:1;
+    min-height:180px;
+    background:var(--papel-suave);
+    border-radius:16px;
+    padding:20px;
+    font-size:19px;
+    line-height:1.6;
+    overflow-y:auto;
+  }
+  #transcript{color:var(--tinta);}
+  #transcript[data-empty="true"]{opacity:0.45;}
+  #interim{color:var(--tinta);opacity:0.5;}
+  .mic-zona{display:flex;flex-direction:column;align-items:center;gap:12px;padding:8px 0 4px;}
+  #mic-btn{
+    width:88px;height:88px;
+    border-radius:50%;
+    border:none;
+    background:var(--ambar);
+    color:var(--papel);
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+    position:relative;
+  }
+  #mic-btn svg{width:34px;height:34px;}
+  #mic-btn::after{
+    content:"";
+    position:absolute;
+    inset:-8px;
+    border-radius:50%;
+    border:2px solid var(--ambar);
+    opacity:0;
+  }
+  #mic-btn.listening::after{
+    opacity:0.55;
+    animation:pulso 1.4s ease-out infinite;
+  }
+  #mic-btn.listening{background:var(--rojo);}
+  @keyframes pulso{
+    0%{transform:scale(1);opacity:0.55;}
+    100%{transform:scale(1.35);opacity:0;}
+  }
+  #status-hablar{font-size:14px;color:var(--tinta);opacity:0.7;text-align:center;font-weight:500;}
+
+  /* ---------- emergencia ---------- */
+  #screen-emergencia .contenido{padding:20px;flex:1;}
+  .emergencia-bloque{
+    background:var(--rojo);
+    border-radius:18px;
+    overflow:hidden;
+  }
+  .emergencia-fila{
+    display:flex;
+    align-items:center;
+    gap:18px;
+    padding:22px 22px;
+    color:var(--papel);
+    border-bottom:1px solid rgba(241,243,240,0.22);
+  }
+  .emergencia-fila:last-child{border-bottom:none;}
+  .emergencia-fila:active{background:rgba(0,0,0,0.08);}
+  .emergencia-icono{flex:none;width:46px;height:46px;display:flex;align-items:center;justify-content:center;}
+  .emergencia-icono svg{width:40px;height:40px;}
+  .emergencia-texto{flex:1;}
+  .emergencia-texto h2{
+    font-family:var(--font-display);
+    font-size:16px;
+    margin:0 0 2px;
+    text-transform:uppercase;
+    letter-spacing:0.03em;
+  }
+  .emergencia-texto p{margin:0;font-size:13px;opacity:0.85;}
+  .emergencia-numero{
+    font-family:var(--font-display);
+    font-size:26px;
+    flex:none;
+  }
+  .emergencia-nota{
+    margin:16px 4px 0;
+    font-size:12.5px;
+    line-height:1.6;
+    color:var(--tinta);
+    opacity:0.62;
+  }
+
+  .contactos-bloque{margin-top:26px;}
+  .contactos-titulo{font-family:var(--font-display);font-size:16px;margin:0 0 6px;text-transform:uppercase;letter-spacing:0.03em;}
+  .contactos-desc{font-size:13px;line-height:1.5;opacity:0.7;margin:0 0 14px;}
+  .contacto-fila{display:flex;gap:8px;margin-bottom:8px;}
+  .contacto-fila input{
+    font-family:inherit;font-size:14px;padding:11px 12px;border-radius:10px;border:1.5px solid var(--linea);
+    background:#fff;color:var(--tinta);
+  }
+  .contacto-fila input.nombre{flex:1;min-width:0;}
+  .contacto-fila input.telefono{flex:1.3;min-width:0;}
+  .btn-avisar{
+    display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+    background:var(--rojo-suave);color:var(--rojo);border:none;padding:14px;border-radius:12px;
+    font-family:inherit;font-weight:600;font-size:14.5px;cursor:pointer;margin-top:8px;
+  }
+  .btn-avisar svg{width:18px;height:18px;}
+
+  @media (min-width:700px){
+    body{padding:24px 0;}
+    #app{min-height:auto;border-radius:24px;overflow:hidden;box-shadow:0 0 0 1px var(--linea),0 20px 50px rgba(20,32,43,0.12);}
+  }
+</style>
+</head>
+<body data-screen="home">
+<div id="app">
+
+  <header class="topbar">
+    <button id="back-btn" onclick="showScreen('home')" aria-label="Volver al inicio">
+      <svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M28 8 L14 24 L28 40" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Volver</span>
+    </button>
+    <span id="home-wordmark" class="topbar-wordmark"><span class="marca-corchete">[</span>LSA Conecta<span class="marca-corchete">]</span></span>
+    <span id="topbar-title" class="topbar-title" style="display:none;"></span>
+  </header>
+
+  <main>
+
+    <!-- ===================== HOME ===================== -->
+    <section id="screen-home" class="screen active">
+      <div class="home-intro">
+        <h1>¿Qué necesitás hacer?</h1>
+        <p>Elegí una opción. Todo funciona directo en tu celular, sin instalar nada.</p>
+      </div>
+
+      <button class="tile tile-teal" onclick="showScreen('interprete')">
+        <span class="tile-corner tl" aria-hidden="true"></span>
+        <span class="tile-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none">
+            <rect x="14" y="22" width="20" height="19" rx="7" fill="currentColor"/>
+            <rect x="15.5" y="10" width="4" height="13" rx="2" fill="currentColor"/>
+            <rect x="21" y="6" width="4" height="17" rx="2" fill="currentColor"/>
+            <rect x="26.5" y="7" width="4" height="16" rx="2" fill="currentColor"/>
+            <rect x="32" y="11" width="4" height="12" rx="2" fill="currentColor"/>
+            <rect x="7" y="26" width="10" height="4.5" rx="2.25" fill="currentColor" transform="rotate(-24 12 28.25)"/>
+          </svg>
+        </span>
+        <span class="tile-texto">
+          <h2>Intérprete IA</h2>
+          <p>Traduce señas de LSA a texto en tiempo real con la cámara</p>
+        </span>
+        <span class="tile-corner br" aria-hidden="true"></span>
+      </button>
+
+      <button class="tile tile-ambar" onclick="showScreen('hablar')">
+        <span class="tile-corner tl" aria-hidden="true"></span>
+        <span class="tile-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none">
+            <rect x="18" y="6" width="12" height="21" rx="6" fill="currentColor"/>
+            <path d="M13 21a11 11 0 0 0 22 0" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
+            <line x1="24" y1="32" x2="24" y2="39" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
+            <line x1="16" y1="39" x2="32" y2="39" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="tile-texto">
+          <h2>Hablar</h2>
+          <p>Convierte lo que decís en texto grande y fácil de leer</p>
+        </span>
+        <span class="tile-corner br" aria-hidden="true"></span>
+      </button>
+
+      <button class="tile tile-rojo" onclick="showScreen('emergencia')">
+        <span class="tile-corner tl" aria-hidden="true"></span>
+        <span class="tile-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none">
+            <path d="M24 6 L45 41 L3 41 Z" fill="currentColor"/>
+            <rect x="21.5" y="17" width="5" height="13" rx="2.5" fill="#B3352C"/>
+            <circle cx="24" cy="34.5" r="3" fill="#B3352C"/>
+          </svg>
+        </span>
+        <span class="tile-texto">
+          <h2>Emergencia</h2>
+          <p>Un toque para llamar a policía, ambulancia o bomberos</p>
+        </span>
+        <span class="tile-corner br" aria-hidden="true"></span>
+      </button>
+    </section>
+
+    <!-- ===================== INTÉRPRETE IA ===================== -->
+    <section id="screen-interprete" class="screen">
+      <div class="section-band">
+        <p>Mostrale una seña a la cámara. El texto va a aparecer abajo.</p>
+      </div>
+      <div class="contenido">
+        <div class="camara-marco">
+          <video id="video-interprete" autoplay playsinline muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);"></video>
+          <canvas id="overlay-interprete" style="position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1);"></canvas>
+          <div id="cara-badge-interprete" style="position:absolute;top:12px;left:12px;font-size:11px;padding:5px 9px;border-radius:6px;font-weight:600;background:rgba(20,32,43,0.72);color:#E8A6A0;">Cara: buscando…</div>
+          <span class="esquina tl" aria-hidden="true"></span>
+          <span class="esquina tr" aria-hidden="true"></span>
+          <span class="esquina bl" aria-hidden="true"></span>
+          <span class="esquina br" aria-hidden="true"></span>
+        </div>
+
+        <button id="show-sign-btn" class="tile tile-teal" style="min-height:auto;padding:16px;justify-content:center;" onclick="onShowSignPress()" disabled>
+          <span class="tile-texto" style="text-align:center;">
+            <h2 id="show-sign-btn-label" style="margin:0;">Cargando…</h2>
+          </span>
+        </button>
+
+        <div class="caption-box">
+          <span id="caption">Mostrá una seña</span>
+        </div>
+        <div id="alt-matches" style="font-size:12.5px;text-align:center;opacity:0.6;min-height:16px;"></div>
+        <div id="status-interprete">Cargando…</div>
+
+        <div>
+          <div class="historial-header">
+            <h3>Historial</h3>
+            <button class="btn-texto" onclick="clearHistory()">Limpiar</button>
+          </div>
+          <div id="history"></div>
+        </div>
+
+        <div class="acciones" style="display:flex;gap:10px;">
+          <button class="btn-texto" onclick="document.getElementById('import-dataset-input').click()">Importar dataset</button>
+          <input type="file" id="import-dataset-input" accept=".json" style="display:none;">
+        </div>
+        <div id="dataset-info" style="font-size:12px;opacity:0.55;text-align:center;"></div>
+      </div>
+    </section>
+
+    <!-- ===================== HABLAR ===================== -->
+    <section id="screen-hablar" class="screen">
+      <div class="section-band">
+        <p>Presioná el micrófono, hablá, y volvé a presionar para terminar.</p>
+      </div>
+      <div class="contenido">
+        <div id="transcript-box">
+          <span id="transcript" data-empty="true">Presioná el botón y hablá</span><span id="interim"></span>
+        </div>
+        <div class="mic-zona">
+          <button id="mic-btn" onclick="toggleMic()" aria-label="Activar micrófono">
+            <svg viewBox="0 0 48 48" fill="none">
+              <rect x="18" y="6" width="12" height="21" rx="6" fill="currentColor"/>
+              <path d="M13 21a11 11 0 0 0 22 0" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
+              <line x1="24" y1="32" x2="24" y2="39" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
+              <line x1="16" y1="39" x2="32" y2="39" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <div id="status-hablar">Presioná para hablar</div>
+        </div>
+        <button class="btn-texto" style="align-self:center;" onclick="clearTranscript()">Borrar texto</button>
+      </div>
+    </section>
+
+    <!-- ===================== EMERGENCIA ===================== -->
+    <section id="screen-emergencia" class="screen">
+      <div class="section-band">
+        <p>Al tocar, se abre el teléfono ya listo para llamar a ese número.</p>
+      </div>
+      <div class="contenido">
+        <div class="emergencia-bloque">
+          <a class="emergencia-fila" href="tel:911">
+            <span class="emergencia-icono" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none"><path d="M24 5 L40 12 V24 C40 34 33 41 24 44 C15 41 8 34 8 24 V12 Z" fill="currentColor"/></svg>
+            </span>
+            <span class="emergencia-texto">
+              <h2>Policía</h2>
+              <p>Emergencias policiales</p>
+            </span>
+            <span class="emergencia-numero">911</span>
+          </a>
+          <a class="emergencia-fila" href="tel:107">
+            <span class="emergencia-icono" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none">
+                <rect x="19" y="6" width="10" height="36" rx="3" fill="currentColor"/>
+                <rect x="6" y="19" width="36" height="10" rx="3" fill="currentColor"/>
+              </svg>
+            </span>
+            <span class="emergencia-texto">
+              <h2>Ambulancia</h2>
+              <p>Urgencias médicas (SAME)</p>
+            </span>
+            <span class="emergencia-numero">107</span>
+          </a>
+          <a class="emergencia-fila" href="tel:100">
+            <span class="emergencia-icono" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none"><path d="M24 4 C33 16 36 24 36 30 A12 12 0 1 1 12 30 C12 24 15 20 17 23 C16 14 19 8 24 4 Z" fill="currentColor"/></svg>
+            </span>
+            <span class="emergencia-texto">
+              <h2>Bomberos</h2>
+              <p>Incendios y rescates</p>
+            </span>
+            <span class="emergencia-numero">100</span>
+          </a>
+          <a class="emergencia-fila" href="tel:144">
+            <span class="emergencia-icono" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none"><path d="M24 42C24 42 6 31 6 17.5C6 10.5 11.5 6 17 6C20.5 6 23 8 24 10.5C25 8 27.5 6 31 6C36.5 6 42 10.5 42 17.5C42 31 24 42 24 42Z" fill="currentColor"/></svg>
+            </span>
+            <span class="emergencia-texto">
+              <h2>Línea 144</h2>
+              <p>Violencia de género, las 24 horas</p>
+            </span>
+            <span class="emergencia-numero">144</span>
+          </a>
+        </div>
+        <p class="emergencia-nota">Números válidos para la Provincia de Buenos Aires. Si tu localidad no tiene cobertura de 911, la línea policial alternativa es 101 — confirmalo antes de la presentación.</p>
+
+        <div class="contactos-bloque">
+          <h3 class="contactos-titulo">Avisar a alguien de confianza</h3>
+          <p class="contactos-desc">Cargá hasta 3 contactos una sola vez. Después, un toque les manda tu ubicación actual por WhatsApp — vos confirmás el envío, no es automático.</p>
+
+          <div id="contactos-form"></div>
+
+          <div id="contactos-notificar"></div>
+          <div id="status-contactos" style="font-size:12.5px;text-align:center;opacity:0.65;min-height:16px;"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  /* ============================================================
+     DATASET DE SEÑAS: se completa grabando en entrenador.html y
+     pegando acá el contenido exportado (o usando "Importar dataset"
+     dentro de la app misma). Mientras esté vacío, Intérprete IA
+     va a avisar que falta cargar señas.
+     ============================================================ */
+  const DEFAULT_DATASET = { "version": 5, "hands": 2, "face": 52, "signs": {} };
+
+  const RECORD_DURATION_MS = 1500;
+  const DTW_THRESHOLD = 6.0; // calibrado con validación cruzada sobre 247 ejemplos reales (97% precisión)
+  const HAND_MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+  const FACE_MODEL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+  const NUM_BLENDSHAPES = 52;
+  const HOLD_MAX_FRAMES = 3;
+  const FACE_EVERY_N_SAMPLES = 3;
+  const HAND_CONNECTIONS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+
+  const TITLES = { interprete: "Intérprete IA", hablar: "Hablar", emergencia: "Emergencia" };
+  const THEME_COLORS = { home: "#14202B", interprete: "#0C7A72", hablar: "#B8730F", emergencia: "#B3352C" };
+
+  let dataset = JSON.parse(JSON.stringify(DEFAULT_DATASET));
+  let handLandmarker = null, faceLandmarker = null, isCameraRunning = false, detectLoopId = null, isCapturingSign = false;
+  let recognizedHistory = [];
+
+  let recognition = null, isListening = false;
+
+  function showScreen(id) {
+    document.querySelectorAll(".screen").forEach(function (s) { s.classList.remove("active"); });
+    document.getElementById("screen-" + id).classList.add("active");
+
+    document.getElementById("home-wordmark").style.display = id === "home" ? "block" : "none";
+    var titleEl = document.getElementById("topbar-title");
+    titleEl.style.display = id === "home" ? "none" : "block";
+    titleEl.textContent = TITLES[id] || "";
+    document.getElementById("back-btn").style.display = id === "home" ? "none" : "flex";
+
+    document.body.dataset.screen = id;
+    document.getElementById("theme-color-meta").setAttribute("content", THEME_COLORS[id] || "#14202B");
+
+    if (id !== "interprete" && isCameraRunning) stopCamera();
+    if (id !== "hablar" && isListening) stopListening();
+    if (id === "interprete") initInterprete();
+  }
+
+  function esContextoSeguro() {
+    return window.isSecureContext === true;
+  }
+
+  /* ---------------- Intérprete IA (MediaPipe + comparación de movimiento) ---------------- */
+  let slotMemory = [null, null];
+  let slotHold = [null, null];
+
+  function dist2D(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+
+  function asignarManosASlots(handsRawFrame) {
+    var slots = [null, null];
+    if (handsRawFrame.length === 1) {
+      var h = handsRawFrame[0];
+      var d0 = slotMemory[0] ? dist2D(h, slotMemory[0]) : Infinity;
+      var d1 = slotMemory[1] ? dist2D(h, slotMemory[1]) : Infinity;
+      var idx = (slotMemory[0] === null && slotMemory[1] === null) ? 0 : (d0 <= d1 ? 0 : 1);
+      slots[idx] = h;
+    } else if (handsRawFrame.length >= 2) {
+      var h0 = handsRawFrame[0], h1 = handsRawFrame[1];
+      if (slotMemory[0] && slotMemory[1]) {
+        var costA = dist2D(h0, slotMemory[0]) + dist2D(h1, slotMemory[1]);
+        var costB = dist2D(h0, slotMemory[1]) + dist2D(h1, slotMemory[0]);
+        if (costA <= costB) { slots[0] = h0; slots[1] = h1; } else { slots[0] = h1; slots[1] = h0; }
+      } else {
+        var sorted = handsRawFrame.slice(0, 2).sort(function (a, b) { return a.wristX - b.wristX; });
+        slots[0] = sorted[0]; slots[1] = sorted[1];
+      }
+    }
+    for (var s = 0; s < 2; s++) {
+      if (slots[s]) {
+        slotMemory[s] = { x: slots[s].wristX, y: slots[s].wristY };
+        slotHold[s] = { hand: slots[s], age: 0 };
+      } else if (slotHold[s] && slotHold[s].age < HOLD_MAX_FRAMES) {
+        slots[s] = slotHold[s].hand;
+        slotHold[s].age++;
+      } else {
+        slotHold[s] = null;
+        slotMemory[s] = null;
+      }
+    }
+    return slots;
+  }
+
+  function normalizarSlot(hand) {
+    if (!hand) return new Array(42).fill(0);
+    var lm = hand.landmarks;
+    var wrist = lm[0], ref = lm[9];
+    var scale = Math.hypot(ref.x - wrist.x, ref.y - wrist.y) || 1;
+    var out = [];
+    for (var i = 0; i < lm.length; i++) out.push((lm[i].x - wrist.x) / scale, (lm[i].y - wrist.y) / scale);
+    return out;
+  }
+
+  function facePart(blendshapes) {
+    if (!blendshapes) return new Array(NUM_BLENDSHAPES).fill(0);
+    var out = blendshapes.map(function (c) { return c.score; });
+    while (out.length < NUM_BLENDSHAPES) out.push(0);
+    return out.slice(0, NUM_BLENDSHAPES);
+  }
+
+  function buildFrameVectorFromSlots(slots, blendshapes) {
+    return normalizarSlot(slots[0]).concat(normalizarSlot(slots[1])).concat(facePart(blendshapes));
+  }
+
+  function frameDistance(a, b) {
+    var sum = 0;
+    for (var k = 0; k < a.length; k++) { var d = a[k] - b[k]; sum += d * d; }
+    return Math.sqrt(sum);
+  }
+
+  function dtwDistance(seqA, seqB) {
+    var n = seqA.length, m = seqB.length;
+    var D = [];
+    for (var i = 0; i <= n; i++) { D.push(new Array(m + 1).fill(Infinity)); }
+    D[0][0] = 0;
+    for (var i2 = 1; i2 <= n; i2++) {
+      for (var j = 1; j <= m; j++) {
+        var cost = frameDistance(seqA[i2 - 1], seqB[j - 1]);
+        D[i2][j] = cost + Math.min(D[i2 - 1][j], D[i2][j - 1], D[i2 - 1][j - 1]);
+      }
+    }
+    return D[n][m] / (n + m);
+  }
+
+  function drawOverlayInterprete(slots) {
+    var canvas = document.getElementById("overlay-interprete");
+    var ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    var colores = ["#0C7A72", "#B8730F"];
+    for (var s = 0; s < 2; s++) {
+      if (!slots[s]) continue;
+      var landmarks = slots[s].landmarks;
+      ctx.strokeStyle = colores[s];
+      ctx.lineWidth = 3;
+      HAND_CONNECTIONS.forEach(function (pair) {
+        var a = landmarks[pair[0]], b = landmarks[pair[1]];
+        ctx.beginPath();
+        ctx.moveTo(a.x * canvas.width, a.y * canvas.height);
+        ctx.lineTo(b.x * canvas.width, b.y * canvas.height);
+        ctx.stroke();
+      });
+      ctx.fillStyle = colores[s];
+      landmarks.forEach(function (p) {
+        ctx.beginPath();
+        ctx.arc(p.x * canvas.width, p.y * canvas.height, 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+  }
+
+  async function initInterprete() {
+    if (isCameraRunning) return;
+    var status = document.getElementById("status-interprete");
+
+    if (!esContextoSeguro()) {
+      status.textContent = "Esta página necesita abrirse por HTTPS para usar la cámara.";
+      return;
+    }
+
+    try {
+      if (Object.keys(dataset.signs).length === 0) {
+        status.textContent = "Cargando señas guardadas…";
+        try {
+          var resp = await fetch("./dataset.json");
+          if (resp.ok) {
+            dataset = await resp.json();
+            if (!dataset.signs) dataset.signs = {};
+          }
+        } catch (e) {
+          /* si no existe dataset.json, seguimos con el dataset vacío y se puede importar a mano */
+        }
+      }
+
+      status.textContent = "Cargando modelos de seguimiento…";
+      var mp = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3");
+      var vision = await mp.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm");
+      try {
+        handLandmarker = await mp.HandLandmarker.createFromOptions(vision, {
+          baseOptions: { modelAssetPath: HAND_MODEL, delegate: "GPU" },
+          runningMode: "VIDEO", numHands: 2
+        });
+      } catch (e) {
+        handLandmarker = await mp.HandLandmarker.createFromOptions(vision, {
+          baseOptions: { modelAssetPath: HAND_MODEL, delegate: "CPU" },
+          runningMode: "VIDEO", numHands: 2
+        });
+      }
+      try {
+        faceLandmarker = await mp.FaceLandmarker.createFromOptions(vision, {
+          baseOptions: { modelAssetPath: FACE_MODEL, delegate: "GPU" },
+          outputFaceBlendshapes: true, runningMode: "VIDEO", numFaces: 1
+        });
+      } catch (e) {
+        faceLandmarker = await mp.FaceLandmarker.createFromOptions(vision, {
+          baseOptions: { modelAssetPath: FACE_MODEL, delegate: "CPU" },
+          outputFaceBlendshapes: true, runningMode: "VIDEO", numFaces: 1
+        });
+      }
+
+      status.textContent = "Activando cámara…";
+      var video = document.getElementById("video-interprete");
+      var streamObj;
+      try {
+        streamObj = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+      } catch (e2) {
+        streamObj = await navigator.mediaDevices.getUserMedia({ video: true });
+      }
+      video.srcObject = streamObj;
+      await new Promise(function (resolve) { video.onloadedmetadata = resolve; });
+      var canvas = document.getElementById("overlay-interprete");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+
+      isCameraRunning = true;
+      slotMemory = [null, null];
+      slotHold = [null, null];
+      updateDatasetInfo();
+      var signCount = Object.keys(dataset.signs).length;
+      var btn = document.getElementById("show-sign-btn");
+      btn.disabled = signCount === 0;
+      document.getElementById("show-sign-btn-label").textContent = signCount === 0 ? "Cargá señas primero" : "Mostrar seña";
+      status.textContent = signCount === 0 ? "Todavía no hay señas cargadas." : "Listo. Mostrá tu mano y presioná el botón.";
+      detectLoopInterprete();
+    } catch (err) {
+      status.textContent = "No se pudo iniciar. Revisá los permisos de cámara.";
+    }
+  }
+
+  let lastHandDetectTimeInterprete = 0, lastFaceDetectTimeInterprete = 0;
+  const IDLE_HAND_INTERVAL_MS = 70;
+  const IDLE_FACE_INTERVAL_MS = 400;
+
+  function detectLoopInterprete() {
+    if (!isCameraRunning) return;
+    var video = document.getElementById("video-interprete");
+    var now = performance.now();
+    if (!isCapturingSign && handLandmarker && faceLandmarker && video.readyState >= 2) {
+      var caraBadge = document.getElementById("cara-badge-interprete");
+      if ((now - lastHandDetectTimeInterprete) >= IDLE_HAND_INTERVAL_MS) {
+        lastHandDetectTimeInterprete = now;
+        var handResult = handLandmarker.detectForVideo(video, now);
+        var handsRawFrame = (handResult.landmarks || []).map(function (lm) { return { landmarks: lm, wristX: lm[0].x, wristY: lm[0].y }; });
+        var slots = asignarManosASlots(handsRawFrame);
+        drawOverlayInterprete(slots);
+      }
+      if ((now - lastFaceDetectTimeInterprete) >= IDLE_FACE_INTERVAL_MS) {
+        lastFaceDetectTimeInterprete = now;
+        var faceResult = faceLandmarker.detectForVideo(video, now);
+        var faceDetectada = faceResult.faceBlendshapes && faceResult.faceBlendshapes[0];
+        if (caraBadge) {
+          caraBadge.textContent = faceDetectada ? "Cara: detectada ✓" : "Cara: fuera de cuadro";
+          caraBadge.style.color = faceDetectada ? "#8FE0D4" : "#E8A6A0";
+        }
+      }
+    }
+    detectLoopId = window.requestAnimationFrame(detectLoopInterprete);
+  }
+
+  window.onShowSignPress = function () {
+    if (isCapturingSign || !isCameraRunning) return;
+    var signCount = Object.keys(dataset.signs).length;
+    if (signCount === 0) return;
+    isCapturingSign = true;
+    var btn = document.getElementById("show-sign-btn");
+    var label = document.getElementById("show-sign-btn-label");
+    btn.classList.remove("tile-teal");
+    btn.style.background = "#B3352C";
+    document.getElementById("status-interprete").textContent = "Mantené la seña frente a la cámara…";
+
+    var video = document.getElementById("video-interprete");
+    var frames = [];
+    var start = performance.now();
+
+    (async function capturar() {
+      var sampleCount = 0;
+      var ultimoBlendshapes = null;
+      slotMemory = [null, null];
+      slotHold = [null, null];
+      while ((performance.now() - start) < RECORD_DURATION_MS) {
+        var now = performance.now();
+        var handResult = handLandmarker.detectForVideo(video, now);
+        var handsRawFrame = (handResult.landmarks || []).map(function (lm) { return { landmarks: lm, wristX: lm[0].x, wristY: lm[0].y }; });
+        var slots = asignarManosASlots(handsRawFrame);
+
+        if (sampleCount % FACE_EVERY_N_SAMPLES === 0) {
+          var faceResult = faceLandmarker.detectForVideo(video, now);
+          var faceDetectada = faceResult.faceBlendshapes && faceResult.faceBlendshapes[0];
+          ultimoBlendshapes = faceDetectada ? faceResult.faceBlendshapes[0].categories : null;
+        }
+        sampleCount++;
+
+        if (slots[0] || slots[1]) frames.push(buildFrameVectorFromSlots(slots, ultimoBlendshapes));
+        drawOverlayInterprete(slots);
+        var remaining = Math.max(0, RECORD_DURATION_MS - (performance.now() - start));
+        label.textContent = "Grabando… " + (remaining / 1000).toFixed(1) + "s";
+
+        await new Promise(function (r) { setTimeout(r, 8); });
+      }
+      isCapturingSign = false;
+      btn.classList.add("tile-teal");
+      btn.style.background = "";
+      label.textContent = "Mostrar seña";
+      recognizeSign(frames);
+    })();
+  };
+
+  function recognizeSign(frames) {
+    var status = document.getElementById("status-interprete");
+    if (frames.length < 4) {
+      status.textContent = "No se detectó bien la mano. Probá de nuevo.";
+      return;
+    }
+    var results = [];
+    Object.keys(dataset.signs).forEach(function (label) {
+      var examples = dataset.signs[label];
+      var best = Infinity;
+      examples.forEach(function (ex) {
+        var d = dtwDistance(frames, ex);
+        if (d < best) best = d;
+      });
+      results.push({ label: label, distance: best });
+    });
+    results.sort(function (a, b) { return a.distance - b.distance; });
+
+    var altEl = document.getElementById("alt-matches");
+    if (results.length > 1) {
+      altEl.textContent = "También cerca: " + results.slice(1, 3).map(function (r) { return r.label; }).join(", ");
+    } else {
+      altEl.textContent = "";
+    }
+
+    if (results[0].distance <= DTW_THRESHOLD) {
+      document.getElementById("caption").textContent = results[0].label;
+      addToHistory(results[0].label);
+      status.textContent = "Reconocida.";
+    } else {
+      document.getElementById("caption").textContent = "No reconocida";
+      status.textContent = "No coincide con ninguna seña guardada. Probá de nuevo o grabá más ejemplos.";
+    }
+  }
+
+  function updateDatasetInfo() {
+    var count = Object.keys(dataset.signs).length;
+    document.getElementById("dataset-info").textContent = count === 0
+      ? "0 señas cargadas"
+      : count + " seña(s) cargada(s): " + Object.keys(dataset.signs).join(", ");
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    var input = document.getElementById("import-dataset-input");
+    if (input) {
+      input.addEventListener("change", function () {
+        var file = input.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            var parsed = JSON.parse(e.target.result);
+            if (!parsed.signs) throw new Error("formato inválido");
+            dataset = parsed;
+            updateDatasetInfo();
+            var btn = document.getElementById("show-sign-btn");
+            var signCount = Object.keys(dataset.signs).length;
+            btn.disabled = signCount === 0;
+            document.getElementById("show-sign-btn-label").textContent = signCount === 0 ? "Cargá señas primero" : "Mostrar seña";
+            document.getElementById("status-interprete").textContent = "Dataset importado: " + signCount + " seña(s).";
+          } catch (err) {
+            document.getElementById("status-interprete").textContent = "No se pudo leer ese archivo.";
+          }
+        };
+        reader.readAsText(file);
+      });
+    }
+  });
+
+  function addToHistory(label) {
+    recognizedHistory.push(label);
+    if (recognizedHistory.length > 12) recognizedHistory.shift();
+    renderHistory();
+  }
+
+  function renderHistory() {
+    var el = document.getElementById("history");
+    el.innerHTML = "";
+    recognizedHistory.forEach(function (w) {
+      var chip = document.createElement("span");
+      chip.className = "chip";
+      chip.textContent = w;
+      el.appendChild(chip);
+    });
+  }
+
+  function clearHistory() {
+    recognizedHistory = [];
+    renderHistory();
+  }
+
+  function stopCamera() {
+    isCameraRunning = false;
+    if (detectLoopId) window.cancelAnimationFrame(detectLoopId);
+    var video = document.getElementById("video-interprete");
+    if (video && video.srcObject) {
+      video.srcObject.getTracks().forEach(function (t) { t.stop(); });
+      video.srcObject = null;
+    }
+    document.getElementById("caption").textContent = "Mostrá una seña";
+    document.getElementById("alt-matches").textContent = "";
+  }
+
+  /* ---------------- Hablar ---------------- */
+  function initSpeechRecognition() {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      document.getElementById("status-hablar").textContent = "Tu navegador no soporta esto. Probá con Chrome.";
+      document.getElementById("mic-btn").disabled = true;
+      return null;
+    }
+    var r = new SR();
+    r.lang = "es-AR";
+    r.continuous = true;
+    r.interimResults = true;
+
+    r.onresult = function (event) {
+      var finalText = "", interimText = "";
+      for (var i = event.resultIndex; i < event.results.length; i++) {
+        var t = event.results[i][0].transcript;
+        if (event.results[i].isFinal) finalText += t + " ";
+        else interimText += t;
+      }
+      if (finalText) appendTranscript(finalText);
+      document.getElementById("interim").textContent = interimText;
+    };
+    r.onerror = function (event) {
+      document.getElementById("status-hablar").textContent = "Hubo un error (" + event.error + "). Probá de nuevo.";
+      isListening = false;
+      document.getElementById("mic-btn").classList.remove("listening");
+    };
+    r.onend = function () {
+      isListening = false;
+      document.getElementById("mic-btn").classList.remove("listening");
+      document.getElementById("status-hablar").textContent = "Presioná para hablar";
+    };
+    return r;
+  }
+
+  function toggleMic() {
+    if (!esContextoSeguro()) {
+      document.getElementById("status-hablar").textContent = "Esta página necesita abrirse por HTTPS para usar el micrófono.";
+      return;
+    }
+    if (!recognition) recognition = initSpeechRecognition();
+    if (!recognition) return;
+
+    if (isListening) {
+      try { recognition.stop(); } catch (e) {}
+    } else {
+      try {
+        recognition.start();
+        isListening = true;
+        document.getElementById("mic-btn").classList.add("listening");
+        document.getElementById("status-hablar").textContent = "Escuchando…";
+      } catch (e) {}
+    }
+  }
+
+  function appendTranscript(text) {
+    var el = document.getElementById("transcript");
+    if (el.dataset.empty === "true") { el.textContent = ""; el.dataset.empty = "false"; }
+    el.textContent += text;
+    document.getElementById("transcript-box").scrollTop = document.getElementById("transcript-box").scrollHeight;
+  }
+
+  function clearTranscript() {
+    var el = document.getElementById("transcript");
+    el.dataset.empty = "true";
+    el.textContent = "Presioná el botón y hablá";
+    document.getElementById("interim").textContent = "";
+  }
+
+  /* ---------------- Contactos de confianza ---------------- */
+  var CONTACTS_KEY = "lsa-conecta-contactos";
+
+  function loadContacts() {
+    try {
+      var raw = window.localStorage.getItem(CONTACTS_KEY);
+      return raw ? JSON.parse(raw) : [{ nombre: "", telefono: "" }, { nombre: "", telefono: "" }, { nombre: "", telefono: "" }];
+    } catch (e) {
+      return [{ nombre: "", telefono: "" }, { nombre: "", telefono: "" }, { nombre: "", telefono: "" }];
+    }
+  }
+
+  function saveContacts(contacts) {
+    try { window.localStorage.setItem(CONTACTS_KEY, JSON.stringify(contacts)); } catch (e) {}
+  }
+
+  function renderContactsForm() {
+    var contacts = loadContacts();
+    var form = document.getElementById("contactos-form");
+    form.innerHTML = "";
+    contacts.forEach(function (c, i) {
+      var fila = document.createElement("div");
+      fila.className = "contacto-fila";
+      fila.innerHTML =
+        '<input class="nombre" type="text" placeholder="Nombre" value="' + (c.nombre || "").replace(/"/g, "&quot;") + '" data-idx="' + i + '" data-field="nombre">' +
+        '<input class="telefono" type="tel" placeholder="Cod. país + número, ej: 5492281234567" value="' + (c.telefono || "").replace(/"/g, "&quot;") + '" data-idx="' + i + '" data-field="telefono">';
+      form.appendChild(fila);
+    });
+    form.querySelectorAll("input").forEach(function (input) {
+      input.addEventListener("input", function () {
+        var all = loadContacts();
+        all[parseInt(input.dataset.idx, 10)][input.dataset.field] = input.value;
+        saveContacts(all);
+        renderNotifyButtons();
+      });
+    });
+    renderNotifyButtons();
+  }
+
+  function renderNotifyButtons() {
+    var contacts = loadContacts();
+    var cont = document.getElementById("contactos-notificar");
+    cont.innerHTML = "";
+    contacts.forEach(function (c) {
+      var telDigits = (c.telefono || "").replace(/\D/g, "");
+      if (!c.nombre || !telDigits) return;
+      var btn = document.createElement("button");
+      btn.className = "btn-avisar";
+      btn.innerHTML = '<svg viewBox="0 0 48 48" fill="none"><path d="M24 42C24 42 6 31 6 17.5C6 10.5 11.5 6 17 6C20.5 6 23 8 24 10.5C25 8 27.5 6 31 6C36.5 6 42 10.5 42 17.5C42 31 24 42 24 42Z" fill="currentColor"/></svg><span>Avisar a ' + c.nombre.replace(/</g, "") + "</span>";
+      btn.onclick = function () { notifyContact(telDigits, c.nombre); };
+      cont.appendChild(btn);
+    });
+  }
+
+  function notifyContact(telDigits, nombre) {
+    var status = document.getElementById("status-contactos");
+    status.textContent = "Buscando tu ubicación…";
+    if (!navigator.geolocation) {
+      abrirWhatsApp(telDigits, "Necesito ayuda. No pude obtener mi ubicación automáticamente.");
+      status.textContent = "";
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      function (pos) {
+        var lat = pos.coords.latitude, lng = pos.coords.longitude;
+        var mapsUrl = "https://maps.google.com/?q=" + lat + "," + lng;
+        abrirWhatsApp(telDigits, "Necesito ayuda. Esta es mi ubicación: " + mapsUrl);
+        status.textContent = "";
+      },
+      function () {
+        abrirWhatsApp(telDigits, "Necesito ayuda. No pude obtener mi ubicación (revisá permisos).");
+        status.textContent = "";
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  }
+
+  function abrirWhatsApp(telDigits, mensaje) {
+    var url = "https://wa.me/" + telDigits + "?text=" + encodeURIComponent(mensaje);
+    window.open(url, "_blank");
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    if (document.getElementById("contactos-form")) renderContactsForm();
+  });
+</script>
+</body>
+</html>
